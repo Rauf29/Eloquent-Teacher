@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eloquent ORM — Master Class</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --accent: #ff6b35;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --blue: #38bdf8;
+    --yellow: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --tag-bg: #1e2535;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 280px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    z-index: 10;
+  }
+  .sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-header h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+  .sidebar-header h1 span { color: var(--accent); }
+  .sidebar-header p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .chapter-group { padding: 12px 0; }
+  .chapter-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 0 20px 8px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); background: rgba(255,107,53,0.08); border-left-color: var(--accent); }
+  .nav-item .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .nav-item.active .dot { background: var(--accent); }
+  .badge {
+    margin-left: auto;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .badge.basic { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge.mid { background: rgba(56,189,248,0.15); color: var(--blue); }
+  .badge.adv { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .badge.pro { background: rgba(255,107,53,0.15); color: var(--accent); }
+
+  /* MAIN */
+  .main {
+    margin-left: 280px;
+    flex: 1;
+    padding: 40px 48px;
+    max-width: calc(100vw - 280px);
+  }
+
+  .topic-header {
+    margin-bottom: 32px;
+    animation: fadeUp 0.4s ease;
+  }
+  .topic-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(255,107,53,0.1);
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  .topic-title {
+    font-size: 32px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1.2;
+  }
+  .topic-desc {
+    margin-top: 10px;
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 680px;
+  }
+
+  /* LESSON CARD */
+  .lesson { margin-bottom: 36px; animation: fadeUp 0.35s ease; }
+  .lesson-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lesson-title::before {
+    content: '';
+    display: inline-block;
+    width: 4px; height: 18px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  .concept-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #cbd5e1;
+  }
+  .concept-box strong { color: var(--yellow); }
+  .concept-box code {
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--blue);
+  }
+
+  /* CODE COMPARE */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .code-panel {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .code-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .code-panel.raw .code-panel-header { background: rgba(239,68,68,0.12); color: #f87171; border-bottom: 1px solid rgba(239,68,68,0.2); }
+  .code-panel.eloquent .code-panel-header { background: rgba(124,58,237,0.12); color: #a78bfa; border-bottom: 1px solid rgba(124,58,237,0.2); }
+  .code-panel pre {
+    margin: 0;
+    padding: 16px;
+    background: #0a0c12;
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  /* syntax highlight */
+  .kw { color: #c678dd; }
+  .fn { color: #61afef; }
+  .str { color: #98c379; }
+  .num { color: #d19a66; }
+  .cm { color: #5c6370; font-style: italic; }
+  .cls { color: #e5c07b; }
+  .chain { color: #56b6c2; }
+  .var { color: #abb2bf; }
+  .op { color: #c678dd; }
+
+  /* NOTE BOX */
+  .note {
+    display: flex;
+    gap: 12px;
+    background: rgba(56,189,248,0.06);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #93c5fd;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+  .note .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  .warn {
+    display: flex;
+    gap: 12px;
+    background: rgba(251,191,36,0.06);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #fcd34d;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 32px 0; }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 4px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-label { font-size: 11px; color: var(--muted); margin-bottom: 20px; }
+
+  /* NAV BUTTONS */
+  .nav-btns {
+    display: flex;
+    gap: 12px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    font-family: 'Manrope', sans-serif;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #ff825a; transform: translateY(-1px); }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hidden { display: none; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HAMBURGER */
+  .hamburger {
+    display: none;
+    position: fixed;
+    top: 14px; right: 16px;
+    z-index: 200;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .hamburger span {
+    display: block; width: 20px; height: 2px;
+    background: #fff; border-radius: 2px;
+  }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65); z-index: 99;
+  }
+  .sidebar-overlay.active { display: block; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 250px; }
+    .main { margin-left: 250px; padding: 24px 18px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .topic-title { font-size: 24px; }
+  }
+
+  @media (max-width: 640px) {
+    .hamburger { display: flex; }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.28s ease;
+      width: 280px; z-index: 150;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main {
+      margin-left: 0;
+      padding: 16px 14px 110px;
+      max-width: 100vw;
+    }
+    .topic-title { font-size: 22px; letter-spacing: -0.3px; }
+    .topic-desc { font-size: 13px; }
+    .compare-grid { grid-template-columns: 1fr; gap: 10px; }
+    .code-panel pre { font-size: 11.5px; padding: 12px; line-height: 1.55; }
+    .concept-box { font-size: 13px; }
+    .note, .warn { font-size: 12px; }
+    .nav-btns { gap: 10px; }
+    .btn { flex: 1; text-align: center; padding: 12px 8px; font-size: 12px; }
+    .topic-header { margin-bottom: 20px; }
+    .lesson { margin-bottom: 24px; }
+
+    /* Bottom chips nav */
+    .bottom-nav {
+      display: flex !important;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 100; padding: 8px 12px;
+      gap: 8px; align-items: center;
+    }
+    .bottom-nav-scroll {
+      display: flex; gap: 6px;
+      overflow-x: auto; flex: 1;
+      scrollbar-width: none;
+    }
+    .bottom-nav-scroll::-webkit-scrollbar { display: none; }
+    .bottom-chip {
+      flex-shrink: 0; padding: 5px 10px;
+      border-radius: 20px; font-size: 11px; font-weight: 700;
+      background: var(--surface2); color: var(--muted);
+      border: 1px solid var(--border); cursor: pointer;
+      white-space: nowrap; font-family: 'Manrope', sans-serif;
+    }
+    .bottom-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  }
+  .bottom-nav { display: none; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()">
+  <span></span><span></span><span></span>
+</button>
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>Eloquent <span>ORM</span></h1>
+    <p>Laravel — Basic to Advanced</p>
+  </div>
+
+  <div class="chapter-group">
+    <div class="chapter-label">Foundation</div>
+    <div class="nav-item active" onclick="showTopic(0, this)"><div class="dot"></div>What is Eloquent? <span class="badge basic">Basic</span></div>
+    <div class="nav-item" onclick="showTopic(1, this)"><div class="dot"></div>Model Setup <span class="badge basic">Basic</span></div>
+    <div class="nav-item" onclick="showTopic(2, this)"><div class="dot"></div>Select / All <span class="badge basic">Basic</span></div>
+    <div class="nav-item" onclick="showTopic(3, this)"><div class="dot"></div>Insert / Create <span class="badge basic">Basic</span></div>
+    <div class="nav-item" onclick="showTopic(4, this)"><div class="dot"></div>Update <span class="badge basic">Basic</span></div>
+    <div class="nav-item" onclick="showTopic(5, this)"><div class="dot"></div>Delete <span class="badge basic">Basic</span></div>
+  </div>
+
+  <div class="chapter-group">
+    <div class="chapter-label">Query Building</div>
+    <div class="nav-item" onclick="showTopic(6, this)"><div class="dot"></div>Where Clauses <span class="badge mid">Mid</span></div>
+    <div class="nav-item" onclick="showTopic(7, this)"><div class="dot"></div>Order, Limit, Offset <span class="badge mid">Mid</span></div>
+    <div class="nav-item" onclick="showTopic(8, this)"><div class="dot"></div>Aggregates <span class="badge mid">Mid</span></div>
+    <div class="nav-item" onclick="showTopic(9, this)"><div class="dot"></div>Pluck, Lists, Chunk <span class="badge mid">Mid</span></div>
+  </div>
+
+  <div class="chapter-group">
+    <div class="chapter-label">Relationships</div>
+    <div class="nav-item" onclick="showTopic(10, this)"><div class="dot"></div>hasOne / belongsTo <span class="badge adv">Adv</span></div>
+    <div class="nav-item" onclick="showTopic(11, this)"><div class="dot"></div>hasMany <span class="badge adv">Adv</span></div>
+    <div class="nav-item" onclick="showTopic(12, this)"><div class="dot"></div>belongsToMany (M2M) <span class="badge adv">Adv</span></div>
+    <div class="nav-item" onclick="showTopic(13, this)"><div class="dot"></div>Eager Loading <span class="badge adv">Adv</span></div>
+  </div>
+
+  <div class="chapter-group">
+    <div class="chapter-label">Advanced</div>
+    <div class="nav-item" onclick="showTopic(14, this)"><div class="dot"></div>Scopes <span class="badge pro">Pro</span></div>
+    <div class="nav-item" onclick="showTopic(15, this)"><div class="dot"></div>Accessors & Mutators <span class="badge pro">Pro</span></div>
+    <div class="nav-item" onclick="showTopic(16, this)"><div class="dot"></div>Raw Expressions <span class="badge pro">Pro</span></div>
+    <div class="nav-item" onclick="showTopic(17, this)"><div class="dot"></div>Transactions <span class="badge pro">Pro</span></div>
+  </div>
+</nav>
+
+<main class="main" id="main-content">
+  <!-- Topics rendered by JS -->
+</main>
+
+<div class="bottom-nav" id="bottom-nav">
+  <div class="bottom-nav-scroll" id="bottom-chips"></div>
+</div>
+
+<script>
+const topics = [
+
+// 0
+{
+  tag: "Introduction",
+  title: "What is Eloquent ORM?",
+  desc: "Eloquent is Laravel's built-in ORM (Object Relational Mapper). Each database table is represented by a PHP class — no raw SQL needed, just chain methods.",
+  lessons: [
+    {
+      title: "What does ORM mean?",
+      concept: `<strong>ORM = Object Relational Mapper</strong><br>
+      Every <strong>table</strong> in the database maps to a PHP <strong>class</strong>, and every <strong>row</strong> becomes an <strong>object</strong> of that class.<br><br>
+      Instead of writing SQL, you call PHP methods — Eloquent builds and runs the SQL for you.<br><br>
+      <code>users</code> table → <code>User</code> model<br>
+      <code>posts</code> table → <code>Post</code> model<br>
+      <code>orders</code> table → <code>Order</code> model`,
+      raw: `<span class="cm">-- Without Eloquent you write raw SQL</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users;
+<span class="kw">INSERT INTO</span> users (name) <span class="kw">VALUES</span> (<span class="str">'Rauf'</span>);
+<span class="kw">UPDATE</span> users <span class="kw">SET</span> name=<span class="str">'Rauf'</span> <span class="kw">WHERE</span> id=<span class="num">1</span>;
+<span class="kw">DELETE FROM</span> users <span class="kw">WHERE</span> id=<span class="num">1</span>;`,
+      eq: `<span class="cm">// Same operations with Eloquent</span>
+<span class="cls">User</span>::<span class="fn">all</span>();
+<span class="cls">User</span>::<span class="fn">create</span>([<span class="str">'name'</span> => <span class="str">'Rauf'</span>]);
+<span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>)-><span class="fn">update</span>([<span class="str">'name'</span> => <span class="str">'Rauf'</span>]);
+<span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>)-><span class="fn">delete</span>();`,
+      note: "Eloquent internally generates the exact same SQL — you just don't have to write or remember it."
+    }
+  ]
+},
+
+// 1
+{
+  tag: "Foundation",
+  title: "Model Setup",
+  desc: "To use Eloquent you need a Model class. Laravel's Artisan CLI makes this effortless with one command.",
+  lessons: [
+    {
+      title: "Creating a Model",
+      concept: `Generate a model using Artisan:<br>
+      <code>php artisan make:model User</code><br><br>
+      This creates <code>app/Models/User.php</code>.<br><br>
+      Laravel automatically assumes <code>User</code> model maps to the <code>users</code> table (plural, snake_case).<br>
+      <code>Post</code> → <code>posts</code> | <code>OrderItem</code> → <code>order_items</code>`,
+      raw: `<span class="cm">-- You had to remember exact table names</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> blog_posts;`,
+      eq: `<span class="cm">// app/Models/User.php</span>
+<span class="kw">namespace</span> App\Models;
+<span class="kw">use</span> Illuminate\Database\Eloquent\<span class="cls">Model</span>;
+
+<span class="kw">class</span> <span class="cls">User</span> <span class="kw">extends</span> <span class="cls">Model</span>
+{
+    <span class="cm">// Override table name (optional)</span>
+    <span class="kw">protected</span> <span class="var">$table</span> = <span class="str">'users'</span>;
+
+    <span class="cm">// Fields allowed for mass assignment</span>
+    <span class="kw">protected</span> <span class="var">$fillable</span> = [
+        <span class="str">'name'</span>, <span class="str">'email'</span>, <span class="str">'password'</span>
+    ];
+}`,
+      note: "$fillable protects against mass assignment attacks. Only the listed fields can be set via create() or update()."
+    }
+  ]
+},
+
+// 2
+{
+  tag: "Foundation",
+  title: "Select / Read Data",
+  desc: "Fetching data from the database is the most common task. Start with all(), find(), first(), and get().",
+  lessons: [
+    {
+      title: "Fetch all rows — all() vs get()",
+      concept: `<strong>all()</strong> — fetches every row, no conditions<br>
+      <strong>get()</strong> — executes after chaining query conditions<br>
+      <strong>find(id)</strong> — fetches a single row by primary key<br>
+      <strong>first()</strong> — returns the first matching row`,
+      raw: `<span class="cm">-- All users</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users;
+
+<span class="cm">-- One user by id</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users <span class="kw">WHERE</span> id = <span class="num">5</span>;
+
+<span class="cm">-- First user only</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users <span class="kw">LIMIT</span> <span class="num">1</span>;
+
+<span class="cm">-- Specific columns</span>
+<span class="kw">SELECT</span> id, name, email <span class="kw">FROM</span> users;`,
+      eq: `<span class="cm">// All users — returns a Collection</span>
+<span class="var">$users</span> = <span class="cls">User</span>::<span class="fn">all</span>();
+
+<span class="cm">// User with id=5 — returns a Model object</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">find</span>(<span class="num">5</span>);
+
+<span class="cm">// First row</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">first</span>();
+
+<span class="cm">// Specific columns only</span>
+<span class="var">$users</span> = <span class="cls">User</span>::<span class="fn">select</span>(<span class="str">'id'</span>, <span class="str">'name'</span>, <span class="str">'email'</span>)-><span class="fn">get</span>();`,
+      note: "find() returns null if not found. Use findOrFail() to automatically throw a 404 exception — great for APIs."
+    },
+    {
+      title: "findOrFail() — The Safe Way",
+      concept: `Use <code>findOrFail()</code> when you want Laravel to automatically return a <strong>404 error</strong> if the record doesn't exist.`,
+      raw: `<span class="cm">-- Had to manually check result in PHP</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users <span class="kw">WHERE</span> id = <span class="num">99</span>;
+<span class="cm">-- then: if (empty($result)) { return 404; }</span>`,
+      eq: `<span class="cm">// One line — throws 404 if not found</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">findOrFail</span>(<span class="num">99</span>);
+
+<span class="cm">// firstOrFail() — with a where condition</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">where</span>(<span class="str">'email'</span>, <span class="str">'rauf@mail.com'</span>)
+              -><span class="fn">firstOrFail</span>();`,
+    }
+  ]
+},
+
+// 3
+{
+  tag: "Foundation",
+  title: "Insert / Create Data",
+  desc: "Two main ways to insert a new row — create() and save(). Knowing the difference matters.",
+  lessons: [
+    {
+      title: "create() — Mass Assignment",
+      concept: `<strong>create()</strong> — inserts a row using an array in one go.<br>
+      Requires <code>$fillable</code> or <code>$guarded</code> to be defined in the Model.`,
+      raw: `<span class="kw">INSERT INTO</span> users (name, email, password)
+<span class="kw">VALUES</span> (
+  <span class="str">'Rauf'</span>,
+  <span class="str">'rauf@mail.com'</span>,
+  <span class="str">'hashed_pass'</span>
+);`,
+      eq: `<span class="cm">// Assuming $fillable is set in the Model</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">create</span>([
+    <span class="str">'name'</span>     => <span class="str">'Rauf'</span>,
+    <span class="str">'email'</span>    => <span class="str">'rauf@mail.com'</span>,
+    <span class="str">'password'</span> => <span class="fn">bcrypt</span>(<span class="str">'secret'</span>),
+]);
+
+<span class="cm">// $user is now a User model object</span>
+<span class="cm">// Access the new ID with $user->id</span>`,
+      note: "After create(), use $user->id to get the auto-incremented ID of the new row."
+    },
+    {
+      title: "new Model + save() — Manual Way",
+      concept: `<strong>save()</strong> — create an object manually, set properties, then call save(). No <code>$fillable</code> needed.`,
+      raw: `<span class="cm">-- Generates the same SQL</span>
+<span class="kw">INSERT INTO</span> users (name, email)
+<span class="kw">VALUES</span> (<span class="str">'Rauf'</span>, <span class="str">'rauf@mail.com'</span>);`,
+      eq: `<span class="var">$user</span> = <span class="kw">new</span> <span class="cls">User</span>();
+<span class="var">$user</span>->name  = <span class="str">'Rauf'</span>;
+<span class="var">$user</span>->email = <span class="str">'rauf@mail.com'</span>;
+<span class="var">$user</span>-><span class="fn">save</span>();
+
+<span class="cm">// Get the inserted ID</span>
+<span class="fn">echo</span> <span class="var">$user</span>->id;`,
+    }
+  ]
+},
+
+// 4
+{
+  tag: "Foundation",
+  title: "Update Data",
+  desc: "Three ways to update records in Eloquent — find+save, find+update(), and bulk update with where().",
+  lessons: [
+    {
+      title: "find() + save()",
+      concept: `Find the row, change the property, then call <code>save()</code>.`,
+      raw: `<span class="kw">UPDATE</span> users
+<span class="kw">SET</span> name = <span class="str">'Rauf Ahmed'</span>
+<span class="kw">WHERE</span> id = <span class="num">1</span>;`,
+      eq: `<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>);
+<span class="var">$user</span>->name = <span class="str">'Rauf Ahmed'</span>;
+<span class="var">$user</span>-><span class="fn">save</span>();`
+    },
+    {
+      title: "update() — One-liner",
+      concept: `Call <code>update()</code> with an array directly after <code>find()</code> — done in one line.`,
+      raw: `<span class="kw">UPDATE</span> users
+<span class="kw">SET</span> name=<span class="str">'Rauf'</span>, email=<span class="str">'new@mail.com'</span>
+<span class="kw">WHERE</span> id = <span class="num">1</span>;`,
+      eq: `<span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>)-><span class="fn">update</span>([
+    <span class="str">'name'</span>  => <span class="str">'Rauf'</span>,
+    <span class="str">'email'</span> => <span class="str">'new@mail.com'</span>,
+]);
+
+<span class="cm">// Bulk update with a where condition</span>
+<span class="cls">User</span>::<span class="fn">where</span>(<span class="str">'active'</span>, <span class="num">0</span>)
+    -><span class="fn">update</span>([<span class="str">'status'</span> => <span class="str">'inactive'</span>]);`,
+      note: "Bulk update skips Eloquent model events (like updating/updated). Only a raw SQL query is executed."
+    }
+  ]
+},
+
+// 5
+{
+  tag: "Foundation",
+  title: "Delete Data",
+  desc: "Use delete() and destroy() to remove rows. Soft Delete support can be added with a trait.",
+  lessons: [
+    {
+      title: "delete() vs destroy()",
+      concept: `<strong>delete()</strong> — find the model first, then delete it<br>
+      <strong>destroy(id)</strong> — delete directly by ID, no find() needed`,
+      raw: `<span class="cm">-- Single row</span>
+<span class="kw">DELETE FROM</span> users <span class="kw">WHERE</span> id = <span class="num">1</span>;
+
+<span class="cm">-- Multiple rows</span>
+<span class="kw">DELETE FROM</span> users <span class="kw">WHERE</span> id <span class="kw">IN</span> (<span class="num">1</span>,<span class="num">2</span>,<span class="num">3</span>);
+
+<span class="cm">-- With a condition</span>
+<span class="kw">DELETE FROM</span> users <span class="kw">WHERE</span> active = <span class="num">0</span>;`,
+      eq: `<span class="cm">// Method 1 — find then delete</span>
+<span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>)-><span class="fn">delete</span>();
+
+<span class="cm">// Method 2 — destroy by ID</span>
+<span class="cls">User</span>::<span class="fn">destroy</span>(<span class="num">1</span>);
+
+<span class="cm">// Destroy multiple IDs</span>
+<span class="cls">User</span>::<span class="fn">destroy</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]);
+
+<span class="cm">// Bulk delete with condition</span>
+<span class="cls">User</span>::<span class="fn">where</span>(<span class="str">'active'</span>, <span class="num">0</span>)-><span class="fn">delete</span>();`,
+    }
+  ]
+},
+
+// 6
+{
+  tag: "Query Building",
+  title: "Where Clauses",
+  desc: "Filter results using where(), orWhere(), whereBetween(), whereIn(), whereNull() and more.",
+  lessons: [
+    {
+      title: "Basic where()",
+      concept: `<code>where(column, value)</code> — equality check (uses = by default)<br>
+      <code>where(column, operator, value)</code> — use any comparison operator`,
+      raw: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> users
+<span class="kw">WHERE</span> status = <span class="str">'active'</span>
+  <span class="kw">AND</span> age > <span class="num">18</span>
+  <span class="kw">OR</span> role = <span class="str">'admin'</span>;`,
+      eq: `<span class="cls">User</span>::<span class="fn">where</span>(<span class="str">'status'</span>, <span class="str">'active'</span>)
+    -><span class="fn">where</span>(<span class="str">'age'</span>, <span class="str">'>'</span>, <span class="num">18</span>)
+    -><span class="fn">orWhere</span>(<span class="str">'role'</span>, <span class="str">'admin'</span>)
+    -><span class="fn">get</span>();`
+    },
+    {
+      title: "whereIn, whereBetween, whereNull",
+      concept: `<strong>whereIn</strong> — matches values in a list (SQL IN)<br>
+      <strong>whereBetween</strong> — range check (BETWEEN a AND b)<br>
+      <strong>whereNull / whereNotNull</strong> — checks for NULL`,
+      raw: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> users
+<span class="kw">WHERE</span> role <span class="kw">IN</span> (<span class="str">'admin'</span>, <span class="str">'manager'</span>);
+
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> total <span class="kw">BETWEEN</span> <span class="num">100</span> <span class="kw">AND</span> <span class="num">500</span>;
+
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users
+<span class="kw">WHERE</span> deleted_at <span class="kw">IS NULL</span>;`,
+      eq: `<span class="cls">User</span>::<span class="fn">whereIn</span>(<span class="str">'role'</span>, [<span class="str">'admin'</span>, <span class="str">'manager'</span>])
+    -><span class="fn">get</span>();
+
+<span class="cls">Order</span>::<span class="fn">whereBetween</span>(<span class="str">'total'</span>, [<span class="num">100</span>, <span class="num">500</span>])
+     -><span class="fn">get</span>();
+
+<span class="cls">User</span>::<span class="fn">whereNull</span>(<span class="str">'deleted_at'</span>)-><span class="fn">get</span>();
+<span class="cls">User</span>::<span class="fn">whereNotNull</span>(<span class="str">'email_verified_at'</span>)-><span class="fn">get</span>();`,
+    },
+    {
+      title: "LIKE Search",
+      concept: `Use the LIKE operator with <code>%</code> as a wildcard for text searching.`,
+      raw: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> users
+<span class="kw">WHERE</span> name <span class="kw">LIKE</span> <span class="str">'%rauf%'</span>;`,
+      eq: `<span class="cls">User</span>::<span class="fn">where</span>(<span class="str">'name'</span>, <span class="str">'LIKE'</span>, <span class="str">'%rauf%'</span>)
+    -><span class="fn">get</span>();
+
+<span class="cm">// Laravel 11+ shorthand</span>
+<span class="cls">User</span>::<span class="fn">whereLike</span>(<span class="str">'name'</span>, <span class="str">'%rauf%'</span>)-><span class="fn">get</span>();`,
+    }
+  ]
+},
+
+// 7
+{
+  tag: "Query Building",
+  title: "Order, Limit, Offset",
+  desc: "Sort results, limit how many rows are returned, and use offset for pagination.",
+  lessons: [
+    {
+      title: "orderBy, latest, oldest",
+      concept: `<strong>orderBy(column, direction)</strong> — sort ASC or DESC<br>
+      <strong>latest()</strong> — shortcut for ORDER BY created_at DESC<br>
+      <strong>oldest()</strong> — shortcut for ORDER BY created_at ASC`,
+      raw: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> posts
+<span class="kw">ORDER BY</span> created_at <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">10</span> <span class="kw">OFFSET</span> <span class="num">20</span>;`,
+      eq: `<span class="cls">Post</span>::<span class="fn">orderBy</span>(<span class="str">'created_at'</span>, <span class="str">'desc'</span>)
+    -><span class="fn">limit</span>(<span class="num">10</span>)
+    -><span class="fn">offset</span>(<span class="num">20</span>)
+    -><span class="fn">get</span>();
+
+<span class="cm">// Shortcut version</span>
+<span class="cls">Post</span>::<span class="fn">latest</span>()-><span class="fn">take</span>(<span class="num">10</span>)-><span class="fn">skip</span>(<span class="num">20</span>)-><span class="fn">get</span>();
+
+<span class="cm">// Automatic pagination (most common)</span>
+<span class="cls">Post</span>::<span class="fn">latest</span>()-><span class="fn">paginate</span>(<span class="num">15</span>);`
+    }
+  ]
+},
+
+// 8
+{
+  tag: "Query Building",
+  title: "Aggregate Functions",
+  desc: "count(), sum(), avg(), min(), max() — use SQL aggregate functions directly in Eloquent.",
+  lessons: [
+    {
+      title: "count, sum, avg, min, max",
+      concept: `Call these at the end of a query. They return a number, not a Collection.`,
+      raw: `<span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> users;
+<span class="kw">SELECT SUM</span>(total) <span class="kw">FROM</span> orders;
+<span class="kw">SELECT AVG</span>(price) <span class="kw">FROM</span> products;
+<span class="kw">SELECT MIN</span>(price) <span class="kw">FROM</span> products;
+<span class="kw">SELECT MAX</span>(price) <span class="kw">FROM</span> products;`,
+      eq: `<span class="cls">User</span>::<span class="fn">count</span>();
+<span class="cls">Order</span>::<span class="fn">sum</span>(<span class="str">'total'</span>);
+<span class="cls">Product</span>::<span class="fn">avg</span>(<span class="str">'price'</span>);
+<span class="cls">Product</span>::<span class="fn">min</span>(<span class="str">'price'</span>);
+<span class="cls">Product</span>::<span class="fn">max</span>(<span class="str">'price'</span>);
+
+<span class="cm">// Count with a filter</span>
+<span class="cls">User</span>::<span class="fn">where</span>(<span class="str">'active'</span>, <span class="num">1</span>)-><span class="fn">count</span>();`,
+      note: "These return an integer or float directly. You do not need to call get() or all()."
+    }
+  ]
+},
+
+// 9
+{
+  tag: "Query Building",
+  title: "Pluck, Lists, Chunk",
+  desc: "Use pluck() when you only need one column's values, and chunk() to safely loop over large datasets.",
+  lessons: [
+    {
+      title: "pluck() — Single Column Values",
+      concept: `When you don't need full Model objects — just a flat array of one column — use <code>pluck()</code>.`,
+      raw: `<span class="cm">-- Just names</span>
+<span class="kw">SELECT</span> name <span class="kw">FROM</span> users;
+
+<span class="cm">-- Key-value pair</span>
+<span class="kw">SELECT</span> id, name <span class="kw">FROM</span> users;`,
+      eq: `<span class="cm">// ['Rauf', 'Karim', 'Rahim', ...]</span>
+<span class="var">$names</span> = <span class="cls">User</span>::<span class="fn">pluck</span>(<span class="str">'name'</span>);
+
+<span class="cm">// Key-value: [1 => 'Rauf', 2 => 'Karim']</span>
+<span class="var">$nameById</span> = <span class="cls">User</span>::<span class="fn">pluck</span>(<span class="str">'name'</span>, <span class="str">'id'</span>);
+
+<span class="cm">// Perfect for dropdown select options!</span>
+<span class="var">$options</span> = <span class="cls">Category</span>::<span class="fn">pluck</span>(<span class="str">'title'</span>, <span class="str">'id'</span>);`
+    },
+    {
+      title: "chunk() — Memory-Safe Looping",
+      concept: `Loading 100,000 rows with get() will crash memory. Use <code>chunk()</code> to process in small batches instead.`,
+      raw: `<span class="cm">-- Had to manually paginate in PHP</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users <span class="kw">LIMIT</span> <span class="num">100</span> <span class="kw">OFFSET</span> <span class="num">0</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users <span class="kw">LIMIT</span> <span class="num">100</span> <span class="kw">OFFSET</span> <span class="num">100</span>;
+<span class="cm">-- ... and so on in a loop</span>`,
+      eq: `<span class="cm">// Processes 200 rows at a time</span>
+<span class="cls">User</span>::<span class="fn">chunk</span>(<span class="num">200</span>, <span class="kw">function</span> (<span class="var">$users</span>) {
+    <span class="kw">foreach</span> (<span class="var">$users</span> <span class="kw">as</span> <span class="var">$user</span>) {
+        <span class="cm">// process each user</span>
+    }
+});`,
+      note: "Use chunk() for bulk email sending, large exports, or data migrations. It keeps memory usage low and safe."
+    }
+  ]
+},
+
+// 10
+{
+  tag: "Relationships",
+  title: "hasOne / belongsTo",
+  desc: "One-to-One relationship. A User has one Profile — define this relationship on both sides.",
+  lessons: [
+    {
+      title: "hasOne — Parent Side",
+      concept: `<strong>User</strong> hasOne <strong>Profile</strong> means:<br>
+      The <code>profiles</code> table has a <code>user_id</code> foreign key.<br>
+      Define <code>hasOne()</code> in the User model to access the Profile.`,
+      raw: `<span class="cm">-- Had to use a JOIN</span>
+<span class="kw">SELECT</span> u.*, p.bio, p.avatar
+<span class="kw">FROM</span> users u
+<span class="kw">LEFT JOIN</span> profiles p <span class="kw">ON</span> p.user_id = u.id
+<span class="kw">WHERE</span> u.id = <span class="num">1</span>;`,
+      eq: `<span class="cm">// In User model</span>
+<span class="kw">public function</span> <span class="fn">profile</span>()
+{
+    <span class="kw">return</span> <span class="var">$this</span>-><span class="fn">hasOne</span>(<span class="cls">Profile</span>::<span class="kw">class</span>);
+}
+
+<span class="cm">// Usage</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>);
+<span class="var">$bio</span>  = <span class="var">$user</span>->profile->bio;`
+    },
+    {
+      title: "belongsTo — Child Side",
+      concept: `The Profile needs to know which User it belongs to. Define <code>belongsTo()</code> in the Profile model.`,
+      raw: `<span class="kw">SELECT</span> u.*
+<span class="kw">FROM</span> profiles p
+<span class="kw">JOIN</span> users u <span class="kw">ON</span> u.id = p.user_id
+<span class="kw">WHERE</span> p.id = <span class="num">3</span>;`,
+      eq: `<span class="cm">// In Profile model</span>
+<span class="kw">public function</span> <span class="fn">user</span>()
+{
+    <span class="kw">return</span> <span class="var">$this</span>-><span class="fn">belongsTo</span>(<span class="cls">User</span>::<span class="kw">class</span>);
+}
+
+<span class="cm">// Usage</span>
+<span class="var">$profile</span> = <span class="cls">Profile</span>::<span class="fn">find</span>(<span class="num">3</span>);
+<span class="var">$name</span> = <span class="var">$profile</span>->user->name;`
+    }
+  ]
+},
+
+// 11
+{
+  tag: "Relationships",
+  title: "hasMany",
+  desc: "One-to-Many. A User has many Posts. The most common relationship in Laravel apps.",
+  lessons: [
+    {
+      title: "hasMany — One to Many",
+      concept: `The <code>posts</code> table has a <code>user_id</code> foreign key.<br>
+      Define <code>hasMany(Post)</code> in the User model.<br>
+      The result is a <strong>Collection</strong> (array-like object).`,
+      raw: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> posts
+<span class="kw">WHERE</span> user_id = <span class="num">1</span>;`,
+      eq: `<span class="cm">// In User model</span>
+<span class="kw">public function</span> <span class="fn">posts</span>()
+{
+    <span class="kw">return</span> <span class="var">$this</span>-><span class="fn">hasMany</span>(<span class="cls">Post</span>::<span class="kw">class</span>);
+}
+
+<span class="cm">// Usage</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>);
+<span class="var">$posts</span> = <span class="var">$user</span>->posts; <span class="cm">// Collection</span>
+
+<span class="cm">// Loop through posts</span>
+<span class="kw">foreach</span> (<span class="var">$user</span>->posts <span class="kw">as</span> <span class="var">$post</span>) {
+    <span class="fn">echo</span> <span class="var">$post</span>->title;
+}`,
+      note: "$user->posts (no parentheses) is a dynamic property that returns results. $user->posts() with parentheses returns a QueryBuilder — you can chain more where() conditions on it."
+    }
+  ]
+},
+
+// 12
+{
+  tag: "Relationships",
+  title: "belongsToMany — Many to Many",
+  desc: "A User can have many Roles, and a Role can belong to many Users. This is M2M — requires a pivot table.",
+  lessons: [
+    {
+      title: "belongsToMany Setup",
+      concept: `Pivot table: <code>role_user</code> (alphabetical, singular model names)<br>
+      Two foreign keys: <code>user_id</code> and <code>role_id</code>`,
+      raw: `<span class="cm">-- Query through the pivot table</span>
+<span class="kw">SELECT</span> r.name
+<span class="kw">FROM</span> roles r
+<span class="kw">JOIN</span> role_user ru <span class="kw">ON</span> ru.role_id = r.id
+<span class="kw">WHERE</span> ru.user_id = <span class="num">1</span>;`,
+      eq: `<span class="cm">// In User model</span>
+<span class="kw">public function</span> <span class="fn">roles</span>()
+{
+    <span class="kw">return</span> <span class="var">$this</span>-><span class="fn">belongsToMany</span>(<span class="cls">Role</span>::<span class="kw">class</span>);
+}
+
+<span class="cm">// Usage</span>
+<span class="var">$user</span> = <span class="cls">User</span>::<span class="fn">find</span>(<span class="num">1</span>);
+<span class="kw">foreach</span> (<span class="var">$user</span>->roles <span class="kw">as</span> <span class="var">$role</span>) {
+    <span class="fn">echo</span> <span class="var">$role</span>->name;
+}
+
+<span class="cm">// Attach / Detach / Sync</span>
+<span class="var">$user</span>->roles()-><span class="fn">attach</span>(<span class="num">3</span>);   <span class="cm">// add role_id=3</span>
+<span class="var">$user</span>->roles()-><span class="fn">detach</span>(<span class="num">3</span>);   <span class="cm">// remove it</span>
+<span class="var">$user</span>->roles()-><span class="fn">sync</span>([<span class="num">1</span>,<span class="num">3</span>]); <span class="cm">// replace all</span>`,
+    }
+  ]
+},
+
+// 13
+{
+  tag: "Relationships",
+  title: "Eager Loading — Fix N+1",
+  desc: "The most important performance topic. Understand lazy loading vs eager loading and how to eliminate the N+1 problem.",
+  lessons: [
+    {
+      title: "What is the N+1 Problem?",
+      concept: `Loading posts for 100 users triggers:<br>
+      1 query — fetch all users<br>
+      100 queries — fetch posts for each user<br>
+      Total = <strong>101 queries!</strong> That is the N+1 problem.`,
+      raw: `<span class="cm">-- These queries all fire behind the scenes</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> posts <span class="kw">WHERE</span> user_id = <span class="num">1</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> posts <span class="kw">WHERE</span> user_id = <span class="num">2</span>;
+<span class="cm">-- ... 100 times!</span>`,
+      eq: `<span class="cm">// BAD — causes N+1 queries</span>
+<span class="var">$users</span> = <span class="cls">User</span>::<span class="fn">all</span>();
+<span class="kw">foreach</span> (<span class="var">$users</span> <span class="kw">as</span> <span class="var">$user</span>) {
+    <span class="fn">echo</span> <span class="var">$user</span>->posts->count(); <span class="cm">// query fires!</span>
+}
+
+<span class="cm">// GOOD — Eager Loading with with()</span>
+<span class="var">$users</span> = <span class="cls">User</span>::<span class="fn">with</span>(<span class="str">'posts'</span>)-><span class="fn">get</span>();
+<span class="kw">foreach</span> (<span class="var">$users</span> <span class="kw">as</span> <span class="var">$user</span>) {
+    <span class="fn">echo</span> <span class="var">$user</span>->posts->count(); <span class="cm">// no extra query!</span>
+}`,
+      note: "with('posts') runs only 2 queries total — all users, then all posts WHERE user_id IN (1,2,3...). That's Eager Loading."
+    },
+    {
+      title: "Nested Eager Loading",
+      concept: `You can eager load relationships within relationships using dot notation.`,
+      raw: `<span class="kw">SELECT</span> * <span class="kw">FROM</span> users;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> posts <span class="kw">WHERE</span> user_id <span class="kw">IN</span> (...);
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> comments <span class="kw">WHERE</span> post_id <span class="kw">IN</span> (...);`,
+      eq: `<span class="cm">// Nested with dot notation</span>
+<span class="cls">User</span>::<span class="fn">with</span>(<span class="str">'posts.comments'</span>)-><span class="fn">get</span>();
+
+<span class="cm">// Multiple relationships</span>
+<span class="cls">User</span>::<span class="fn">with</span>([<span class="str">'posts'</span>, <span class="str">'profile'</span>, <span class="str">'roles'</span>])
+    -><span class="fn">get</span>();
+
+<span class="cm">// Eager load with condition</span>
+<span class="cls">User</span>::<span class="fn">with</span>([<span class="str">'posts'</span> => <span class="kw">function</span> (<span class="var">$q</span>) {
+    <span class="var">$q</span>-><span class="fn">where</span>(<span class="str">'published'</span>, <span class="num">1</span>);
+}])-><span class="fn">get</span>();`
+    }
+  ]
+},
+
+// 14
+{
+  tag: "Advanced",
+  title: "Query Scopes",
+  desc: "Reusable query conditions. Instead of repeating the same where() everywhere, define a scope in the Model.",
+  lessons: [
+    {
+      title: "Local Scope",
+      concept: `Prefix the method with <code>scope</code> in the Model.<br>
+      Call it without the prefix — lowercase — when querying.`,
+      raw: `<span class="cm">-- Had to repeat this everywhere</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users
+<span class="kw">WHERE</span> active = <span class="num">1</span> <span class="kw">AND</span> age > <span class="num">18</span>;
+
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> users
+<span class="kw">WHERE</span> active = <span class="num">1</span> <span class="kw">AND</span> role = <span class="str">'admin'</span>;`,
+      eq: `<span class="cm">// Define scopes in User model</span>
+<span class="kw">public function</span> <span class="fn">scopeActive</span>(<span class="var">$query</span>)
+{
+    <span class="kw">return</span> <span class="var">$query</span>-><span class="fn">where</span>(<span class="str">'active'</span>, <span class="num">1</span>);
+}
+
+<span class="kw">public function</span> <span class="fn">scopeAdult</span>(<span class="var">$query</span>)
+{
+    <span class="kw">return</span> <span class="var">$query</span>-><span class="fn">where</span>(<span class="str">'age'</span>, <span class="str">'>'</span>, <span class="num">18</span>);
+}
+
+<span class="cm">// Use — fully chainable!</span>
+<span class="cls">User</span>::<span class="fn">active</span>()-><span class="fn">adult</span>()-><span class="fn">get</span>();
+<span class="cls">User</span>::<span class="fn">active</span>()-><span class="fn">where</span>(<span class="str">'role'</span>, <span class="str">'admin'</span>)-><span class="fn">get</span>();`,
+      note: "The method is named scopeActive, but you call it as active() — Laravel strips the 'scope' prefix automatically."
+    }
+  ]
+},
+
+// 15
+{
+  tag: "Advanced",
+  title: "Accessors & Mutators",
+  desc: "Automatically transform data when getting or setting it — full name, formatted price, hashed password.",
+  lessons: [
+    {
+      title: "Accessor — Transform on Get",
+      concept: `Format or compute a value when reading from the model.<br>
+      Laravel 9+ uses the <code>Attribute</code> class approach.`,
+      raw: `<span class="cm">-- Had to compute in SQL or PHP manually</span>
+<span class="kw">SELECT</span> <span class="fn">CONCAT</span>(first_name, <span class="str">' '</span>, last_name)
+  <span class="kw">AS</span> full_name
+<span class="kw">FROM</span> users;`,
+      eq: `<span class="cm">// Laravel 9+ Accessor</span>
+<span class="kw">use</span> Illuminate\Database\Eloquent\Casts\<span class="cls">Attribute</span>;
+
+<span class="kw">protected function</span> <span class="fn">fullName</span>(): <span class="cls">Attribute</span>
+{
+    <span class="kw">return</span> <span class="cls">Attribute</span>::<span class="fn">make</span>(
+        <span class="fn">get</span>: <span class="kw">fn</span>() => <span class="var">$this</span>->first_name.<span class="str">' '</span>.<span class="var">$this</span>->last_name
+    );
+}
+
+<span class="cm">// Access it like a regular property</span>
+<span class="var">$user</span>->full_name; <span class="cm">// "Rauf Ahmed"</span>`
+    },
+    {
+      title: "Mutator — Transform on Set",
+      concept: `Automatically modify a value before it gets saved. Classic use case: password hashing.`,
+      raw: `<span class="cm">-- Had to manually hash in PHP first</span>
+<span class="var">$hashed</span> = <span class="fn">password_hash</span>(<span class="var">$pass</span>, <span class="kw">PASSWORD_BCRYPT</span>);
+<span class="kw">INSERT INTO</span> users (password) <span class="kw">VALUES</span> (<span class="var">$hashed</span>);`,
+      eq: `<span class="cm">// Accessor + Mutator combined</span>
+<span class="kw">protected function</span> <span class="fn">password</span>(): <span class="cls">Attribute</span>
+{
+    <span class="kw">return</span> <span class="cls">Attribute</span>::<span class="fn">make</span>(
+        <span class="fn">set</span>: <span class="kw">fn</span>(<span class="var">$value</span>) => <span class="fn">bcrypt</span>(<span class="var">$value</span>)
+    );
+}
+
+<span class="cm">// Now setting password auto-hashes it</span>
+<span class="var">$user</span>->password = <span class="str">'plaintext'</span>; <span class="cm">// bcrypt applied</span>
+<span class="var">$user</span>-><span class="fn">save</span>();`
+    }
+  ]
+},
+
+// 16
+{
+  tag: "Advanced",
+  title: "Raw Expressions",
+  desc: "When Eloquent methods aren't enough, inject raw SQL using DB::raw(), selectRaw(), or whereRaw().",
+  lessons: [
+    {
+      title: "DB::raw() and selectRaw()",
+      concept: `Use raw expressions inside Eloquent queries to write complex SQL that method chaining can't express.`,
+      raw: `<span class="kw">SELECT</span>
+  <span class="fn">COUNT</span>(*) <span class="kw">as</span> total,
+  <span class="fn">SUM</span>(total) <span class="kw">as</span> revenue,
+  <span class="fn">YEAR</span>(created_at) <span class="kw">as</span> year
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> <span class="fn">YEAR</span>(created_at);`,
+      eq: `<span class="kw">use</span> Illuminate\Support\Facades\<span class="cls">DB</span>;
+
+<span class="cls">Order</span>::<span class="fn">selectRaw</span>(
+    <span class="str">'COUNT(*) as total, SUM(total) as revenue, YEAR(created_at) as year'</span>
+)
+-><span class="fn">groupByRaw</span>(<span class="str">'YEAR(created_at)'</span>)
+-><span class="fn">get</span>();
+
+<span class="cm">// whereRaw with binding</span>
+<span class="cls">User</span>::<span class="fn">whereRaw</span>(<span class="str">'YEAR(created_at) = ?'</span>, [<span class="num">2024</span>])
+    -><span class="fn">get</span>();`,
+      warn: "Never pass user input directly into raw expressions — that causes SQL Injection. Always use ? placeholders or named bindings."
+    }
+  ]
+},
+
+// 17
+{
+  tag: "Advanced",
+  title: "Database Transactions",
+  desc: "Run multiple operations atomically — if one fails, everything rolls back. Essential for financial operations.",
+  lessons: [
+    {
+      title: "DB::transaction()",
+      concept: `A <strong>Transaction</strong> guarantees that either all operations succeed, or none of them are applied.<br>
+      Place order → Deduct payment → Reduce stock — all three must succeed together.`,
+      raw: `<span class="kw">START TRANSACTION</span>;
+<span class="kw">INSERT INTO</span> orders ...;
+<span class="kw">UPDATE</span> wallet <span class="kw">SET</span> balance = balance - <span class="num">500</span>;
+<span class="kw">UPDATE</span> products <span class="kw">SET</span> stock = stock - <span class="num">1</span>;
+<span class="kw">COMMIT</span>;
+<span class="cm">-- On error: ROLLBACK;</span>`,
+      eq: `<span class="kw">use</span> Illuminate\Support\Facades\<span class="cls">DB</span>;
+
+<span class="cls">DB</span>::<span class="fn">transaction</span>(<span class="kw">function</span> () {
+    <span class="cm">// Create the order</span>
+    <span class="var">$order</span> = <span class="cls">Order</span>::<span class="fn">create</span>([...]);
+
+    <span class="cm">// Deduct balance</span>
+    <span class="cls">Wallet</span>::<span class="fn">where</span>(<span class="str">'user_id'</span>, <span class="fn">auth</span>()-><span class="fn">id</span>())
+          -><span class="fn">decrement</span>(<span class="str">'balance'</span>, <span class="num">500</span>);
+
+    <span class="cm">// Reduce stock</span>
+    <span class="cls">Product</span>::<span class="fn">find</span>(<span class="var">$order</span>->product_id)
+           -><span class="fn">decrement</span>(<span class="str">'stock'</span>, <span class="num">1</span>);
+
+    <span class="cm">// Any exception = full Rollback!</span>
+});`,
+      note: "If any Exception is thrown inside the transaction() callback, Laravel automatically issues a ROLLBACK. No manual cleanup needed."
+    }
+  ]
+}
+
+]; // end topics
+
+
+let currentTopic = 0;
+
+function renderTopic(idx) {
+  const t = topics[idx];
+  const total = topics.length;
+  const pct = Math.round(((idx + 1) / total) * 100);
+
+  let html = `
+    <div class="topic-header">
+      <div class="topic-tag">${t.tag}</div>
+      <h2 class="topic-title">${t.title}</h2>
+      <p class="topic-desc">${t.desc}</p>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="progress-label">Progress: ${idx + 1} / ${total} topics (${pct}%)</div>
+  `;
+
+  t.lessons.forEach(l => {
+    html += `<div class="lesson">`;
+    html += `<div class="lesson-title">${l.title}</div>`;
+    if (l.concept) {
+      html += `<div class="concept-box">${l.concept}</div>`;
+    }
+    html += `
+      <div class="compare-grid">
+        <div class="code-panel raw">
+          <div class="code-panel-header">🗄️ Raw SQL</div>
+          <pre>${l.raw}</pre>
+        </div>
+        <div class="code-panel eloquent">
+          <div class="code-panel-header">⚡ Eloquent ORM</div>
+          <pre>${l.eq}</pre>
+        </div>
+      </div>
+    `;
+    if (l.note) {
+      html += `<div class="note"><span class="icon">💡</span><div>${l.note}</div></div>`;
+    }
+    if (l.warn) {
+      html += `<div class="warn"><span class="icon">⚠️</span><div>${l.warn}</div></div>`;
+    }
+    html += `</div>`;
+    if (t.lessons.indexOf(l) < t.lessons.length - 1) {
+      html += `<div class="divider"></div>`;
+    }
+  });
+
+  html += `<div class="nav-btns">`;
+  if (idx > 0) {
+    html += `<button class="btn btn-ghost" onclick="showTopicById(${idx - 1})">← Previous</button>`;
+  }
+  if (idx < total - 1) {
+    html += `<button class="btn btn-primary" onclick="showTopicById(${idx + 1})">Next Topic →</button>`;
+  } else {
+    html += `<button class="btn btn-primary" onclick="showTopicById(0)">🔁 Start Over</button>`;
+  }
+  html += `</div>`;
+
+  document.getElementById('main-content').innerHTML = html;
+  document.getElementById('main-content').scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+function showTopic(idx, el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  currentTopic = idx;
+  renderTopic(idx);
+  updateBottomChips(idx);
+  closeSidebar();
+}
+
+function showTopicById(idx) {
+  const items = document.querySelectorAll('.nav-item');
+  items.forEach(n => n.classList.remove('active'));
+  items[idx].classList.add('active');
+  currentTopic = idx;
+  renderTopic(idx);
+  updateBottomChips(idx);
+  items[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  closeSidebar();
+}
+
+// Initial render
+renderTopic(0);
+buildBottomChips();
+
+function buildBottomChips() {
+  const container = document.getElementById('bottom-chips');
+  if (!container) return;
+  const shortNames = [
+    'Intro','Model','Select','Insert','Update','Delete',
+    'Where','Order','Aggr','Pluck',
+    'hasOne','hasMany','M2M','Eager',
+    'Scopes','Accessor','Raw','Transaction'
+  ];
+  shortNames.forEach((name, i) => {
+    const chip = document.createElement('button');
+    chip.className = 'bottom-chip' + (i === 0 ? ' active' : '');
+    chip.textContent = name;
+    chip.onclick = () => showTopicById(i);
+    container.appendChild(chip);
+  });
+}
+
+function updateBottomChips(idx) {
+  document.querySelectorAll('.bottom-chip').forEach((c, i) => {
+    c.classList.toggle('active', i === idx);
+  });
+  const chips = document.querySelectorAll('.bottom-chip');
+  if (chips[idx]) chips[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('active');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('active');
+}
+</script>
+</body>
+</html>
